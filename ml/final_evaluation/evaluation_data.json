@@ -1,0 +1,253 @@
+{
+  "generated_at": "2026-12-09T16:56:25",
+  "application_report_match": {
+    "reported_random_forest": {
+      "accuracy": 0.9490740740740741,
+      "balanced_accuracy": 0.7828282828282829,
+      "precision": 0.75,
+      "recall": 0.5833333333333334,
+      "f1": 0.65625,
+      "confusion_matrix": [
+        [
+          389,
+          7
+        ],
+        [
+          15,
+          21
+        ]
+      ],
+      "classification_report": {
+        "Normal": {
+          "precision": 0.9628712871287128,
+          "recall": 0.9823232323232324,
+          "f1-score": 0.9725,
+          "support": 396.0
+        },
+        "Anomaly": {
+          "precision": 0.75,
+          "recall": 0.5833333333333334,
+          "f1-score": 0.65625,
+          "support": 36.0
+        },
+        "accuracy": 0.9490740740740741,
+        "macro avg": {
+          "precision": 0.8564356435643564,
+          "recall": 0.7828282828282829,
+          "f1-score": 0.8143750000000001,
+          "support": 432.0
+        },
+        "weighted avg": {
+          "precision": 0.9451320132013201,
+          "recall": 0.9490740740740741,
+          "f1-score": 0.9461458333333334,
+          "support": 432.0
+        }
+      },
+      "roc_auc": 0.8905022446689113
+    },
+    "independently_calculated_random_forest": {
+      "model": "Application Random Forest",
+      "dataset": "Synthetic held-out fold",
+      "accuracy": 0.9490740740740741,
+      "precision": 0.75,
+      "recall": 0.5833333333333334,
+      "f1": 0.65625,
+      "macro_f1": 0.8143750000000001,
+      "weighted_f1": 0.9461458333333334,
+      "balanced_accuracy": 0.7828282828282829,
+      "specificity": 0.9823232323232324,
+      "roc_auc": 0.8905022446689113,
+      "pr_auc": 0.6300157088034493,
+      "false_positive_rate": 0.017676767676767676,
+      "false_negative_rate": 0.4166666666666667,
+      "normal_precision": 0.9628712871287128,
+      "normal_recall": 0.9823232323232324,
+      "normal_f1": 0.9725,
+      "anomaly_precision": 0.75,
+      "anomaly_recall": 0.5833333333333334,
+      "anomaly_f1": 0.65625,
+      "macro_precision": 0.8564356435643564,
+      "macro_recall": 0.7828282828282829,
+      "macro_f1_check": 0.8143750000000001,
+      "weighted_precision": 0.9451320132013201,
+      "weighted_recall": 0.9490740740740741,
+      "weighted_f1_check": 0.9461458333333334,
+      "tn": 389,
+      "fp": 7,
+      "fn": 15,
+      "tp": 21,
+      "support_normal": 396,
+      "support_anomaly": 36
+    }
+  },
+  "hdfs_split_overlap": {
+    "prepared_random_test_grouped_model_overlap_block_ids": 94941,
+    "prepared_random_test_grouped_model_overlap_feature_patterns": 275,
+    "prepared_random_test_size": 115013,
+    "grouped_training_block_ids": 475169,
+    "grouped_test_block_ids": 99892,
+    "shared_feature_patterns_between_grouped_train_test": 0
+  },
+  "parser_results": {
+    "HDFS_2k.log": {
+      "lines": 2000,
+      "parsed_events": 1995,
+      "unmatched_lines": 5,
+      "blocks": 1989,
+      "eligible_blocks": 1876,
+      "elapsed_seconds": 7.20853290008381,
+      "lines_per_second": 277.4489660686361
+    },
+    "HDFS_representative_test.log": {
+      "lines": 16,
+      "parsed_events": 16,
+      "unmatched_lines": 0,
+      "blocks": 2,
+      "eligible_blocks": 2,
+      "elapsed_seconds": 0.0451152001041919,
+      "lines_per_second": 354.6476567331761
+    }
+  },
+  "application_parser": {
+    "lines": 100,
+    "valid_lines": 100,
+    "rejected_lines": 0,
+    "success_rate": 1.0
+  },
+  "latency": {
+    "application_random_forest": {
+      "mean_ms": 22.28446140186861,
+      "p95_ms": 32.942934962920845
+    },
+    "hdfs_production_random_forest": {
+      "mean_ms": 30.067170403897762,
+      "p95_ms": 37.96909505035727
+    },
+    "hdfs_1000_row_peak_traced_memory_bytes": 26320715
+  },
+  "feature_importance_application": [
+    [
+      "numeric__seconds_since_previous",
+      0.24102866848638613
+    ],
+    [
+      "numeric__hour",
+      0.1093658554318973
+    ],
+    [
+      "numeric__message_length",
+      0.10638937869625638
+    ],
+    [
+      "numeric__is_error",
+      0.09531365167923547
+    ],
+    [
+      "numeric__recent_warnings",
+      0.06962760712196692
+    ],
+    [
+      "numeric__is_warning",
+      0.06118697268527658
+    ],
+    [
+      "numeric__recent_errors",
+      0.0499799198096575
+    ],
+    [
+      "numeric__success_pattern",
+      0.039321065756257344
+    ],
+    [
+      "numeric__payment_pattern",
+      0.020623153548276412
+    ],
+    [
+      "service__service_database",
+      0.019673064191092226
+    ],
+    [
+      "numeric__database_pattern",
+      0.019484902730680882
+    ],
+    [
+      "numeric__retry_pattern",
+      0.01858552894227237
+    ],
+    [
+      "service__service_payment",
+      0.018352555654099212
+    ],
+    [
+      "service__service_order",
+      0.018153443406458917
+    ],
+    [
+      "service__service_user",
+      0.0178270595224514
+    ]
+  ],
+  "feature_importance_hdfs_top15": [
+    [
+      "E20",
+      0.36905928391738024
+    ],
+    [
+      "E26",
+      0.1349664447546941
+    ],
+    [
+      "E21",
+      0.07868418670921962
+    ],
+    [
+      "E5",
+      0.06357455079516294
+    ],
+    [
+      "E9",
+      0.06110201578915753
+    ],
+    [
+      "E11",
+      0.05264782913157716
+    ],
+    [
+      "E13",
+      0.040450016980935484
+    ],
+    [
+      "E23",
+      0.03518398340497628
+    ],
+    [
+      "E18",
+      0.033379903716438286
+    ],
+    [
+      "E25",
+      0.031417867294601866
+    ],
+    [
+      "E27",
+      0.026857518608360928
+    ],
+    [
+      "E28",
+      0.018105129813927277
+    ],
+    [
+      "E7",
+      0.017566020593634983
+    ],
+    [
+      "E16",
+      0.01419482518249768
+    ],
+    [
+      "E6",
+      0.010850361373756872
+    ]
+  ]
+}
