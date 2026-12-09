@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from pydantic import BaseModel, StrictStr
+from pydantic import BaseModel, StrictStr, field_validator
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -39,6 +39,36 @@ class LogCreate(BaseModel):
     service: StrictStr
     level: StrictStr
     message: StrictStr
+
+    @field_validator("timestamp")
+    @classmethod
+    def validate_timestamp(cls, value):
+        if parse_timestamp(value) is None:
+            raise ValueError(
+                "Timestamp must use YYYY-MM-DD HH:MM:SS format"
+            )
+        return value
+
+    @field_validator("service")
+    @classmethod
+    def validate_service(cls, value):
+        if not value.strip():
+            raise ValueError("Service name must be non-empty")
+        return value
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value):
+        if not value.strip():
+            raise ValueError("Message must be non-empty")
+        return value
+
+    @field_validator("level")
+    @classmethod
+    def validate_level(cls, value):
+        if value not in SUPPORTED_LOG_LEVELS:
+            raise ValueError("Level must be INFO, WARNING, or ERROR")
+        return value
 
 
 def _summarize_incident_groups(groups):

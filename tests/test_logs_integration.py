@@ -29,7 +29,6 @@ class LogPersistenceIntegrationTests(unittest.TestCase):
                     ("2026-10-22 10:01:00", "INFO"),
                     ("2026-10-22 10:07:00", "ERROR"),
                     ("2026-10-22 10:08:00", "WARNING"),
-                    ("bad timestamp", "DEBUG"),
                 ]
                 for index, (timestamp, level) in enumerate(logs):
                     response = requests.post(
@@ -43,6 +42,18 @@ class LogPersistenceIntegrationTests(unittest.TestCase):
                         timeout=5,
                     )
                     self.assertEqual(response.status_code, 200, response.text)
+
+                connection = sqlite3.connect(database_path)
+                try:
+                    connection.execute(
+                        "INSERT INTO logs "
+                        "(timestamp, service, level, message) "
+                        "VALUES (?, ?, ?, ?)",
+                        ("bad timestamp", "analytics-test", "DEBUG", "analytics event 3"),
+                    )
+                    connection.commit()
+                finally:
+                    connection.close()
 
                 analytics_response = requests.get(
                     f"{base_url}/logs/analytics",
@@ -128,7 +139,6 @@ class LogPersistenceIntegrationTests(unittest.TestCase):
                     ("2026-10-22 10:01:02", "Billing", "INFO", "Queue checked"),
                     ("2026-10-22 10:02:00", "Telemetry", "INFO", "Heartbeat"),
                     ("2026-10-22 10:03:00", "UnconfiguredWorker", "INFO", "Started"),
-                    ("2026-10-22 10:04:00", "   ", "WARNING", "Service name missing"),
                 ]
                 for timestamp, service, level, message in logs:
                     response = requests.post(
@@ -142,6 +152,18 @@ class LogPersistenceIntegrationTests(unittest.TestCase):
                         timeout=5,
                     )
                     self.assertEqual(response.status_code, 200, response.text)
+
+                connection = sqlite3.connect(database_path)
+                try:
+                    connection.execute(
+                        "INSERT INTO logs "
+                        "(timestamp, service, level, message) "
+                        "VALUES (?, ?, ?, ?)",
+                        ("2026-10-22 10:04:00", "   ", "WARNING", "Service name missing"),
+                    )
+                    connection.commit()
+                finally:
+                    connection.close()
 
                 response = requests.get(f"{base_url}/services/health", timeout=5)
                 self.assertEqual(response.status_code, 200, response.text)
@@ -754,11 +776,31 @@ class LogPersistenceIntegrationTests(unittest.TestCase):
                     **valid_payload,
                     "message": None,
                 }
+                empty_service = {
+                    **valid_payload,
+                    "service": "   ",
+                }
+                invalid_timestamp = {
+                    **valid_payload,
+                    "timestamp": "not-a-timestamp",
+                }
+                empty_message = {
+                    **valid_payload,
+                    "message": "   ",
+                }
+                unsupported_level = {
+                    **valid_payload,
+                    "level": "DEBUG",
+                }
 
                 invalid_payloads = (
                     ("missing required field", missing_field),
                     ("numeric service", invalid_service_type),
                     ("null message", invalid_message_type),
+                    ("empty service", empty_service),
+                    ("invalid timestamp", invalid_timestamp),
+                    ("empty message", empty_message),
+                    ("unsupported log level", unsupported_level),
                 )
                 for case_name, payload in invalid_payloads:
                     with self.subTest(case=case_name):
