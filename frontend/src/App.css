@@ -4804,3 +4804,360 @@ footer {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.log-generator-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.generator-card,
+.generator-history-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.generator-card {
+  padding: 24px;
+}
+
+.generator-card-heading,
+.generator-history-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.generator-card-heading h2,
+.generator-history-heading h2 {
+  margin: 4px 0 6px;
+  font-size: 20px;
+}
+
+.generator-card-heading p,
+.generator-history-heading p {
+  margin: 0;
+  color: #6b7280;
+}
+
+.generator-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.generator-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.generator-status.running {
+  background: #ecfdf5;
+  color: #15803d;
+}
+
+.generator-status.running i {
+  background: #22c55e;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+  animation: generator-pulse 1.5s infinite;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 22px 0;
+}
+
+.preset-button {
+  min-width: 0;
+  border: 1px solid #dbe3ef;
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+  color: #172033;
+  font-family: inherit;
+}
+
+.preset-button:hover:not(:disabled) {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.preset-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.preset-button strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.preset-level {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 4px 7px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.preset-level.info {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.preset-level.warning {
+  background: #fef3c7;
+  color: #a16207;
+}
+
+.preset-level.error {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.generator-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.generator-form label {
+  display: grid;
+  gap: 7px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.generator-form select,
+.generator-form input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: white;
+  color: #172033;
+  padding: 9px 11px;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.generator-message-field {
+  grid-column: 1 / -1;
+}
+
+.generator-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.generator-send-button,
+.generator-stream-button,
+.generator-history-heading button {
+  min-height: 42px;
+  border-radius: 8px;
+  border: 0;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.generator-send-button {
+  background: #e8eef8;
+  color: #334155;
+}
+
+.generator-stream-button {
+  background: #2563eb;
+  color: white;
+}
+
+.generator-stream-button.stop {
+  background: #dc2626;
+}
+
+.generator-send-button:disabled,
+.generator-stream-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.generator-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #edf1f7;
+}
+
+.generator-metrics div {
+  display: grid;
+  gap: 4px;
+}
+
+.generator-metrics span {
+  color: #94a3b8;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.generator-metrics strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.generator-history-card {
+  overflow: hidden;
+}
+
+.generator-history-heading {
+  padding: 20px;
+  border-bottom: 1px solid #edf1f7;
+}
+
+.generator-history-heading button {
+  min-height: 34px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+}
+
+.generator-history-empty {
+  padding: 34px 20px;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.generator-history-list {
+  max-height: 520px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.generator-history-list li {
+  padding: 14px 20px;
+  border-bottom: 1px solid #edf1f7;
+}
+
+.generator-history-list li.failed {
+  background: #fff7f7;
+}
+
+.generator-history-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.generator-history-meta strong {
+  color: #334155;
+}
+
+.generator-history-list p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.generator-history-list small {
+  display: block;
+  margin-top: 6px;
+  color: #b91c1c;
+}
+
+.generator-result {
+  margin-left: auto;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: #16a34a;
+}
+
+.generator-history-list li.failed .generator-result {
+  color: #dc2626;
+}
+
+@keyframes generator-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 1000px) {
+  .log-generator-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .generator-history-list {
+    max-height: 380px;
+  }
+}
+
+@media (max-width: 700px) {
+  .log-generator-page {
+    gap: 14px;
+  }
+
+  .generator-card {
+    padding: 18px;
+  }
+
+  .generator-card-heading,
+  .generator-history-heading {
+    flex-direction: column;
+  }
+
+  .preset-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .generator-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .generator-message-field,
+  .generator-actions {
+    grid-column: auto;
+  }
+
+  .generator-actions {
+    display: grid;
+  }
+
+  .generator-actions button {
+    width: 100%;
+  }
+
+  .generator-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
