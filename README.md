@@ -26,7 +26,6 @@ Application logs are verbose and distributed across services. Manually finding e
 - Separate HDFS prediction endpoint using the saved HDFS Random Forest model.
 
 ## Architecture and Data Flow
-
 ```mermaid
 flowchart LR
   subgraph ApplicationLogs[Application log path]
