@@ -8,3 +8,13 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Frontend redesign backups
+frontend/backups/
+
+# Large HDFS training datasets
+data/hdfs/prepared/X_train.csv
+data/hdfs/preprocessed/anomaly_label.csv
+data/hdfs/preprocessed/Event_occurrence_matrix.csv
+data/hdfs/preprocessed/Event_traces.csv
+data/hdfs/preprocessed/HDFS.npz

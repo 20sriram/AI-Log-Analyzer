@@ -10,10 +10,10 @@ def detect_anomalies(logs):
 
         for log in logs:
             features.append([
-                1 if log["level"] == "ERROR" else 0,
-                1 if log["level"] == "WARNING" else 0,
-                len(log["message"]),
-                len(log["service"])
+                1 if log.get("level") == "ERROR" else 0,
+                1 if log.get("level") == "WARNING" else 0,
+                len(str(log.get("message") or "")),
+                len(str(log.get("service") or ""))
             ])
 
         model = IsolationForest(
@@ -24,15 +24,19 @@ def detect_anomalies(logs):
         predictions = model.fit_predict(features)
 
         for log, prediction in zip(logs, predictions):
+            log["isolation_forest_anomaly"] = prediction == -1
             log["anomaly"] = prediction == -1
+            log["error_correlation_anomaly"] = False
     else:
         for log in logs:
+            log["isolation_forest_anomaly"] = False
             log["anomaly"] = False
+            log["error_correlation_anomaly"] = False
 
     error_events = [
         (parse_timestamp(log.get("timestamp")), index)
         for index, log in enumerate(logs)
-        if log["level"] == "ERROR"
+        if log.get("level") == "ERROR"
     ]
     error_events = [
         (timestamp, index)
@@ -53,6 +57,7 @@ def detect_anomalies(logs):
             <= CASCADE_WINDOW_SECONDS
         )
         if has_nearby_previous or has_nearby_next:
+            logs[log_index]["error_correlation_anomaly"] = True
             logs[log_index]["anomaly"] = True
 
     return logs

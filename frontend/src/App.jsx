@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { buildTrendBuckets, parseLogTimestamp } from "./analytics";
 import { buildIncidentDetails } from "./incidentDetails";
+import HdfsAnalysis from "./HdfsAnalysis.jsx";
 import "./App.css";
 
 const API_BASE_URL =
@@ -21,45 +23,6 @@ const escapeCsvValue = (value) => {
   const safeText = /^[\t\r\n ]*[=+\-@]/.test(text) ? `'${text}` : text;
 
   return `"${safeText.replace(/"/g, '""')}"`;
-};
-
-const getEventTime = (timestamp) => {
-  if (typeof timestamp !== "string" || timestamp.trim() === "") {
-    return null;
-  }
-
-  const normalizedTimestamp = timestamp.replace(
-    /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/,
-    "$1T$2"
-  );
-  const eventTime = Date.parse(normalizedTimestamp);
-
-  return Number.isNaN(eventTime) ? null : eventTime;
-};
-
-const selectTrendBuckets = (analytics, range, now) => {
-  const rangeMilliseconds = range === "1h"
-    ? 60 * 60 * 1000
-    : range === "24h"
-    ? 24 * 60 * 60 * 1000
-    : null;
-
-  return (analytics?.time_buckets ?? [])
-    .map((bucket) => ({ bucket, time: getEventTime(bucket.start) }))
-    .filter(({ time }) => (
-      time !== null
-      && time <= now
-      && (rangeMilliseconds === null || time >= now - rangeMilliseconds)
-    ))
-    .map(({ bucket, time }) => ({
-      ...bucket,
-      label: new Date(time).toLocaleString(undefined, {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit"
-      })
-    }));
 };
 
 function TrendChart({ title, buckets, series }) {
@@ -91,14 +54,23 @@ function TrendChart({ title, buckets, series }) {
         {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
           const y = plotTop + plotHeight * fraction;
           return (
-            <line
-              key={fraction}
-              className="trend-gridline"
-              x1={plotLeft}
-              x2={chartWidth - plotRight}
-              y1={y}
-              y2={y}
-            />
+            <g key={fraction}>
+              <line
+                className="trend-gridline"
+                x1={plotLeft}
+                x2={chartWidth - plotRight}
+                y1={y}
+                y2={y}
+              />
+              <text
+                className="trend-y-label"
+                x={plotLeft - 8}
+                y={y + 3}
+                textAnchor="end"
+              >
+                {Math.round(maxValue * (1 - fraction))}
+              </text>
+            </g>
           );
         })}
         {series.map(({ key, color, label }) => {
@@ -212,6 +184,98 @@ function AnomalySummaryChart({ summary }) {
   );
 }
 
+function ModelComparisonPanel({ summary, evaluation }) {
+  if (!summary) {
+    return (
+      <div className="request-state info" role="status">
+        Model comparison is waiting for analysis results.
+      </div>
+    );
+  }
+
+  const models = [
+    {
+      name: "Isolation Forest",
+      results: evaluation?.isolation_forest,
+      anomalies: summary.isolation_forest_anomalies
+    },
+    {
+      name: "Random Forest",
+      results: evaluation?.random_forest,
+      anomalies: summary.random_forest_anomalies
+    }
+  ];
+  const formatMetric = (value) => (
+    Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : "Unavailable"
+  );
+
+  return (
+    <div className="model-comparison-panel">
+      <div className="model-comparison-summary">
+        <div>
+          <span>Isolation Forest anomalies</span>
+          <strong>{summary.isolation_forest_anomalies}</strong>
+        </div>
+        <div>
+          <span>Random Forest anomalies</span>
+          <strong>{summary.random_forest_anomalies}</strong>
+        </div>
+        <div>
+          <span>Final anomalies</span>
+          <strong>{summary.final_anomalies}</strong>
+        </div>
+        <div>
+          <span>Model disagreement</span>
+          <strong>{summary.disagreement_count}</strong>
+        </div>
+      </div>
+      <p className="model-decision-note">
+        {summary.agreement_count} agreements · {summary.error_correlation_anomalies} separately flagged by the 10-second ERROR rule ·
+        {" "}final strategy: {summary.decision_strategy === "both" ? "both models" : "either model"} or the ERROR rule.
+      </p>
+      <div className="model-evaluation-grid">
+        {models.map(({ name, results, anomalies }) => (
+          <section className="model-evaluation-card" key={name}>
+            <div className="model-evaluation-heading">
+              <h4>{name}</h4>
+              <span>{anomalies} current anomalies</span>
+            </div>
+            {results ? (
+              <>
+                <dl>
+                  {[
+                    ["Accuracy", results.accuracy],
+                    ["Balanced accuracy", results.balanced_accuracy],
+                    ["Precision", results.precision],
+                    ["Recall", results.recall],
+                    ["F1-score", results.f1],
+                    ["ROC-AUC", results.roc_auc]
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{formatMetric(value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="model-confusion-matrix">
+                  Held-out confusion matrix (rows/columns: Normal, Anomaly):{" "}
+                  {results.confusion_matrix?.map((row) => row.join(" / ")).join(" · ") || "Unavailable"}
+                </p>
+              </>
+            ) : (
+              <p className="model-decision-note">Evaluation metrics are unavailable.</p>
+            )}
+          </section>
+        ))}
+      </div>
+      <p className="model-synthetic-note">
+        {evaluation?.benchmark_type || "Synthetic benchmark results, not real-world performance."}
+        {" "}Root-cause ranking remains a separate heuristic analysis; model agreement is not proof.
+      </p>
+    </div>
+  );
+}
+
 function UploadEventSection({ title, events, emptyMessage, eventKind }) {
   return (
     <section className={`upload-event-section ${eventKind}`}>
@@ -243,6 +307,14 @@ function UploadEventSection({ title, events, emptyMessage, eventKind }) {
                   </span>
                 </div>
                 <p>{event.message || "Message unavailable"}</p>
+                {typeof event.isolation_forest_anomaly === "boolean" && (
+                  <small className="upload-model-predictions">
+                    Isolation Forest: {event.isolation_forest_anomaly ? "anomaly" : "normal"} ·
+                    {" "}Random Forest: {event.random_forest_anomaly ? "anomaly" : "normal"} ·
+                    {" "}Final: {event.final_anomaly ? "anomaly" : "normal"} ·
+                    {" "}{event.model_agreement?.replaceAll("_", " ")}
+                  </small>
+                )}
               </li>
             );
           })}
@@ -289,6 +361,7 @@ function App() {
   const [severityFilter, setSeverityFilter] = useState("ALL");
   const [serviceFilter, setServiceFilter] = useState("ALL");
   const [trendRange, setTrendRange] = useState("24h");
+  const [selectedIncidentStart, setSelectedIncidentStart] = useState("latest");
   const [activePage, setActivePage] = useState("live");
   const [activeSection, setActiveSection] = useState("dashboard");
   const [selectedLog, setSelectedLog] = useState(null);
@@ -384,7 +457,11 @@ function App() {
       try {
         const [logsResult, analysisResult, serviceHealthResult, analyticsResult] = await Promise.allSettled([
           fetchJson("/logs"),
-          fetchJson("/logs/analyze"),
+          fetchJson(
+            selectedIncidentStart === "latest"
+              ? "/logs/analyze"
+              : `/logs/analyze?incident_start=${encodeURIComponent(selectedIncidentStart)}`
+          ),
           fetchJson("/services/health"),
           fetchJson("/logs/analytics")
         ]);
@@ -434,6 +511,14 @@ function App() {
               || typeof data.severity !== "string"
               || typeof data.confidence !== "number"
               || typeof data.explanation !== "string"
+              || typeof data.root_cause_reason !== "string"
+              || !Array.isArray(data.available_incidents)
+              || !(
+                data.selected_incident_start === null
+                || typeof data.selected_incident_start === "string"
+              )
+              || !data.model_summary
+              || !data.model_evaluation
             ) {
               throw new Error("missing or invalid analysis fields");
             }
@@ -501,15 +586,12 @@ function App() {
       isActive = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [selectedIncidentStart]);
 
   const logs = logsState.data || [];
   const analytics = analyticsState.data;
-  const trendBuckets = selectTrendBuckets(
-    analytics,
-    trendRange,
-    analyticsState.updatedAt ?? 0
-  );
+  const trendData = buildTrendBuckets(logs, trendRange);
+  const trendBuckets = trendData.buckets;
   const serviceHealth = serviceHealthState.data || [];
   const analysis = analysisState.data;
   const anomalySummary = (() => {
@@ -526,12 +608,18 @@ function App() {
       || analyzedIds.size !== analysis.analyzed_logs.length
       || databaseIds.size !== analyzedIds.size
       || [...databaseIds].some((id) => !analyzedIds.has(id))
-      || analysis.analyzed_logs.some((log) => typeof log.anomaly !== "boolean")
+      || analysis.analyzed_logs.some((log) => (
+        typeof log.final_anomaly !== "boolean"
+        || typeof log.isolation_forest_anomaly !== "boolean"
+        || typeof log.random_forest_anomaly !== "boolean"
+      ))
     ) {
       return null;
     }
 
-    const anomalies = analysis.analyzed_logs.filter((log) => log.anomaly).length;
+    const anomalies = analysis.analyzed_logs.filter(
+      (log) => log.final_anomaly
+    ).length;
     return {
       anomalies,
       normal: analysis.analyzed_logs.length - anomalies
@@ -551,13 +639,13 @@ function App() {
     return matchesSearch && matchesSeverity && matchesService;
   });
   const visibleLogs = activeSection === "anomalies"
-    ? filteredLogs.filter((log) => log.anomaly)
+    ? filteredLogs.filter((log) => log.final_anomaly ?? log.anomaly)
     : filteredLogs;
   const timelineEvents = (analysis?.related_events ?? [])
     .map((event, index) => ({
       event,
       index,
-      timestamp: getEventTime(event.timestamp)
+      timestamp: parseLogTimestamp(event.timestamp)
     }))
     .sort((first, second) => {
       if (first.timestamp === null && second.timestamp !== null) {
@@ -682,17 +770,29 @@ function App() {
     }
 
     const includeAnomaly = visibleLogs.some(
-      (log) => typeof log.anomaly === "boolean"
+      (log) => typeof log.final_anomaly === "boolean"
     );
     const headers = ["timestamp", "service", "level", "message"];
     if (includeAnomaly) {
-      headers.push("anomaly");
+      headers.push(
+        "isolation_forest_anomaly",
+        "random_forest_anomaly",
+        "error_correlation_anomaly",
+        "final_anomaly",
+        "model_agreement"
+      );
     }
 
     const rows = visibleLogs.map((log) => {
       const values = [log.timestamp, log.service, log.level, log.message];
       if (includeAnomaly) {
-        values.push(typeof log.anomaly === "boolean" ? log.anomaly : "");
+        values.push(
+          log.isolation_forest_anomaly,
+          log.random_forest_anomaly,
+          log.error_correlation_anomaly,
+          log.final_anomaly,
+          log.model_agreement
+        );
       }
       return values;
     });
@@ -794,9 +894,12 @@ function App() {
         !payload
         || !Array.isArray(payload.analyzed_logs)
         || !Array.isArray(payload.detected_anomalies)
+        || !Array.isArray(payload.final_anomalies)
         || !Array.isArray(payload.related_events)
         || !Array.isArray(payload.recovery_events)
         || !Array.isArray(payload.rejected_lines)
+        || !payload.model_summary
+        || !payload.model_evaluation
       ) {
         throw new Error("The API returned an incomplete analysis result.");
       }
@@ -828,14 +931,20 @@ function App() {
       <aside className="sidebar">
 
         <div className="logo">
-          <div className="logo-icon">AI</div>
+          <div className="logo-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 13h4l2.2-6 3.6 10 2.2-5H20" />
+              <path d="M4 19h16" />
+            </svg>
+          </div>
 
           <div>
-            <h2>Log Analyzer</h2>
-            <span>AI Monitoring</span>
+            <h2>AI Log Analyzer</h2>
+            <span>OBSERVABILITY PLATFORM</span>
           </div>
         </div>
 
+        <p className="sidebar-nav-label">WORKSPACE</p>
         <nav className="page-nav" aria-label="Primary navigation">
           <button
             type="button"
@@ -846,7 +955,9 @@ function App() {
               setActiveSection("dashboard");
             }}
           >
-            <span>◉</span>
+            <svg className="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 12h4l2.5-6 4.5 12 2.5-6H21" />
+            </svg>
             Live Monitoring
           </button>
           <button
@@ -855,12 +966,29 @@ function App() {
             aria-current={activePage === "upload" ? "page" : undefined}
             onClick={() => setActivePage("upload")}
           >
-            <span>↑</span>
+            <svg className="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5" />
+              <path d="M5 14v6h14v-6" />
+            </svg>
             Upload &amp; Analyze
+          </button>
+          <button
+            type="button"
+            className={`menu ${activePage === "hdfs" ? "active" : ""}`}
+            aria-current={activePage === "hdfs" ? "page" : undefined}
+            onClick={() => setActivePage("hdfs")}
+          >
+            <svg className="menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 5.5 12 2l8 3.5-8 3.5-8-3.5Z" />
+              <path d="m4 10 8 3.5 8-3.5M4 14.5 12 18l8-3.5M4 5.5v13L12 22l8-3.5v-13" />
+            </svg>
+            HDFS Analysis
           </button>
         </nav>
 
         {activePage === "live" && (
+          <>
+          <p className="sidebar-nav-label section-label">MONITORING</p>
           <nav className="section-nav" aria-label="Live Monitoring sections">
             <button
               type="button"
@@ -895,16 +1023,20 @@ function App() {
               Root Cause
             </button>
           </nav>
+          </>
         )}
 
         <div className="sidebar-bottom">
-          <div className={`system-online ${backendStatus}`}>
-            <span></span>
-            {backendStatus === "online"
-              ? "System Online"
-              : backendStatus === "offline"
-              ? "System Offline"
-              : "Checking Backend"}
+          <p className="sidebar-status-label">BACKEND CONNECTION</p>
+          <div className={`system-online ${backendStatus}`} role="status" aria-live="polite">
+            <span className="system-status-dot" aria-hidden="true"></span>
+            <span>
+              {backendStatus === "online"
+                ? "System Online"
+                : backendStatus === "offline"
+                ? "System Offline"
+                : "Checking Backend"}
+            </span>
           </div>
         </div>
 
@@ -914,22 +1046,33 @@ function App() {
 
         <header className="topbar">
 
-          <div>
-            <h1>{activePage === "live" ? "Live Monitoring" : "Upload & Analyze"}</h1>
+          <div className="topbar-title">
+            <p className="topbar-kicker">AI LOG ANALYZER <span>/</span> OPERATIONS</p>
+            <h1>
+              {activePage === "live"
+                ? "Live Monitoring"
+                : activePage === "hdfs"
+                ? "HDFS Analysis"
+                : "Upload & Analyze"}
+            </h1>
             <p>
               {activePage === "live"
                 ? "Database logs, service health, and incident activity"
-                : "Analyze a log file independently from database monitoring"}
+                : activePage === "hdfs"
+                ? "HDFS block-event analysis with the saved HDFS Random Forest"
+                : "Analyze an application log file independently from database monitoring"}
             </p>
           </div>
 
-          <div className={`monitoring ${backendStatus}`}>
-            <span className={`pulse ${backendStatus}`}></span>
-            {backendStatus === "online"
-              ? "Monitoring"
-              : backendStatus === "offline"
-              ? "Backend Offline"
-              : "Checking Backend"}
+          <div className={`monitoring ${backendStatus}`} role="status" aria-live="polite">
+            <span className={`pulse ${backendStatus}`} aria-hidden="true"></span>
+            <span>
+              {backendStatus === "online"
+                ? "System Online"
+                : backendStatus === "offline"
+                ? "Backend Offline"
+                : "Checking Backend"}
+            </span>
           </div>
 
         </header>
@@ -953,6 +1096,14 @@ function App() {
             onClick={() => setActivePage("upload")}
           >
             Upload &amp; Analyze
+          </button>
+          <button
+            type="button"
+            className={activePage === "hdfs" ? "active" : ""}
+            aria-current={activePage === "hdfs" ? "page" : undefined}
+            onClick={() => setActivePage("hdfs")}
+          >
+            HDFS Analysis
           </button>
         </nav>
 
@@ -998,9 +1149,13 @@ function App() {
         <section className="stats">
 
           <div className="stat-card">
-            <div className="stat-icon blue">▣</div>
+            <div className="stat-icon blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 5h16v14H4zM8 9h8M8 13h5" />
+              </svg>
+            </div>
 
-            <div>
+            <div className="stat-copy">
               <p>Total Logs</p>
               <h2>{totalLogs}</h2>
             </div>
@@ -1008,9 +1163,14 @@ function App() {
 
 
           <div className="stat-card">
-            <div className="stat-icon green">✓</div>
+            <div className="stat-icon green" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="8" />
+                <path d="m8.5 12 2.3 2.3 4.8-5" />
+              </svg>
+            </div>
 
-            <div>
+            <div className="stat-copy">
               <p>INFO</p>
               <h2>{infoLogs}</h2>
             </div>
@@ -1018,9 +1178,14 @@ function App() {
 
 
           <div className="stat-card">
-            <div className="stat-icon orange">⚠</div>
+            <div className="stat-icon orange" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 4 21 20H3L12 4Z" />
+                <path d="M12 9v5m0 3h.01" />
+              </svg>
+            </div>
 
-            <div>
+            <div className="stat-copy">
               <p>WARNING</p>
               <h2>{warningLogs}</h2>
             </div>
@@ -1028,9 +1193,14 @@ function App() {
 
 
           <div className="stat-card">
-            <div className="stat-icon red">!</div>
+            <div className="stat-icon red" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 3 21 8v8l-9 5-9-5V8l9-5Z" />
+                <path d="M12 8v5m0 3h.01" />
+              </svg>
+            </div>
 
-            <div>
+            <div className="stat-copy">
               <p>ERROR</p>
               <h2>{errorLogs}</h2>
             </div>
@@ -1072,7 +1242,12 @@ function App() {
                   }}
                   onDrop={handleUploadDrop}
                 >
-                  <span className="upload-file-icon" aria-hidden="true">▤</span>
+                  <span className="upload-file-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
+                      <path d="M5 14v5h14v-5" />
+                    </svg>
+                  </span>
                   <p className="upload-drop-title">Drop your log file here</p>
                   <p className="upload-drop-copy">or choose a file from your computer</p>
                   <label className="upload-browse-button" htmlFor="upload-file-input">
@@ -1171,10 +1346,23 @@ function App() {
                       <dd>{uploadState.result.rejected_count}</dd>
                     </div>
                     <div className="upload-metric anomalies">
-                      <dt>Detected Anomalies</dt>
-                      <dd>{uploadState.result.detected_anomalies.length}</dd>
+                      <dt>Final Anomalies</dt>
+                      <dd>{uploadState.result.final_anomalies.length}</dd>
                     </div>
                   </dl>
+
+                  <section className="upload-model-section" aria-label="Model comparison">
+                    <div className="upload-section-heading">
+                      <div>
+                        <p className="upload-eyebrow">MODEL COMPARISON</p>
+                        <h3>Detector performance</h3>
+                      </div>
+                    </div>
+                    <ModelComparisonPanel
+                      summary={uploadState.result.model_summary}
+                      evaluation={uploadState.result.model_evaluation}
+                    />
+                  </section>
 
                   <div className="upload-root-layout">
                     <section className="upload-root-cause-card">
@@ -1219,9 +1407,9 @@ function App() {
                     </section>
                     <div className="upload-event-sections">
                       <UploadEventSection
-                        title="Detected anomalies"
-                        events={uploadState.result.detected_anomalies}
-                        emptyMessage="No anomalies were flagged by the current detector."
+                        title="Final anomaly decisions"
+                        events={uploadState.result.final_anomalies}
+                        emptyMessage="Neither model nor the ERROR correlation rule flagged an anomaly."
                         eventKind="anomalies"
                       />
                       <UploadEventSection
@@ -1241,7 +1429,7 @@ function App() {
 
                   {uploadState.result.rejected_lines.length > 0 && (
                     <details className="upload-rejected-details">
-                      <summary>Rejected lines ({uploadState.result.rejected_count})</summary>
+                      <summary>Parsing diagnostics · rejected lines ({uploadState.result.rejected_count})</summary>
                       <ol>
                         {uploadState.result.rejected_lines.map((line) => (
                           <li key={line.line_number}>
@@ -1258,13 +1446,18 @@ function App() {
           </div>
         )}
 
+        {activePage === "hdfs" && <HdfsAnalysis />}
+
         {activePage === "live" && (
         <>
         <section className="service-health-card">
           <div className="section-title">
             <div>
               <h2>Service Health Overview</h2>
-              <p>Rule-based status from all stored logs, not an ML prediction</p>
+              <p>
+                Rule-based status from all stored logs, not an ML prediction:
+                one or more ERROR logs = Critical; WARNING logs without ERROR = Warning; otherwise Healthy.
+              </p>
             </div>
           </div>
 
@@ -1354,9 +1547,10 @@ function App() {
                 value={trendRange}
                 onChange={(event) => setTrendRange(event.target.value)}
               >
-                <option value="1h">Last hour</option>
                 <option value="24h">Last 24 hours</option>
-                <option value="all">All available logs</option>
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+                <option value="all">All time</option>
               </select>
             </label>
           </div>
@@ -1403,11 +1597,14 @@ function App() {
                     />
                   ) : (
                     <div className="request-state info" role="status">
-                      No valid timestamps fall within the selected range.
+                      No logs with valid timestamps match this range.
+                      {trendRange !== "all" && " Try a longer range or select All time."}
+                      {trendData.invalidTimestampCount > 0
+                        && ` ${trendData.invalidTimestampCount} log(s) have invalid or missing timestamps.`}
                     </div>
                   )}
                   <p className="chart-axis-caption">
-                    Time axis uses local time · {analytics.bucket_interval_label} buckets
+                    Time axis uses local time · {trendData.matchingCount} matching log(s)
                   </p>
                 </div>
 
@@ -1425,9 +1622,9 @@ function App() {
                 </div>
 
                 <div className="analytics-chart-panel">
-                  <h3>Anomaly Summary</h3>
+                  <h3>Anomaly Detection</h3>
                   <p className="analytics-chart-caption">
-                    Existing detector applied to database log IDs only; uploaded files are excluded.
+                    Final model decision applied to database log IDs only; uploaded files are excluded.
                   </p>
                   {analysisState.error ? (
                     <div className="request-state error" role="alert">
@@ -1441,10 +1638,20 @@ function App() {
                     </div>
                   )}
                   <p className="analytics-chart-caption">
-                    Anomalies use the current Isolation Forest and timestamped ERROR-burst rules, not ERROR counts alone.
+                    The final decision adds Random Forest to the existing Isolation Forest and separately reported ERROR-burst rule.
                   </p>
                 </div>
               </div>
+              <section className="live-model-comparison" aria-label="Anomaly model comparison">
+                <div className="live-subsection-heading">
+                  <p className="live-section-eyebrow">MODEL PERFORMANCE</p>
+                  <h3>Model comparison</h3>
+                </div>
+                <ModelComparisonPanel
+                  summary={analysis?.model_summary}
+                  evaluation={analysis?.model_evaluation}
+                />
+              </section>
             </>
           )}
         </section>
@@ -1456,10 +1663,30 @@ function App() {
 
             <div>
               <h2>AI Incident Analysis</h2>
-              <p>Automated root-cause detection</p>
+              <p>Separate heuristic candidate ranking; ML models classify logs only</p>
             </div>
 
             <div className="analysis-actions">
+              {analysis?.available_incidents?.length > 0 && (
+                <label className="incident-selection">
+                  <span>Incident</span>
+                  <select
+                    aria-label="Select incident to investigate"
+                    value={selectedIncidentStart}
+                    onChange={(event) => setSelectedIncidentStart(event.target.value)}
+                  >
+                    <option value="latest">Latest incident</option>
+                    {analysis.available_incidents.map((incident) => (
+                      <option
+                        key={incident.incident_start}
+                        value={incident.incident_start}
+                      >
+                        {incident.incident_start} ({incident.issue_count} issues)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {analysis
                 && analysis.analyzed_logs.length > 0
                 && (analysis.related_events.length > 0 || analysis.probable_root_cause) && (
@@ -1538,6 +1765,11 @@ function App() {
                     ? analysis.probable_root_cause.service
                     : "-"}
                 </p>
+                {analysis.probable_root_cause && (
+                  <p className="root-cause-reason">
+                    {analysis.root_cause_reason}
+                  </p>
+                )}
 
               </div>
 
@@ -1901,9 +2133,9 @@ function App() {
 
           {logsState.data?.length > 0 && activeSection === "anomalies" && analysis && visibleLogs.length === 0 && (
             <div className="request-state info" role="status">
-              {analyzedLogs.some((log) => log.anomaly)
+              {analyzedLogs.some((log) => log.final_anomaly ?? log.anomaly)
                 ? "No anomalous logs match the current search and severity filters."
-                : "No logs are currently flagged as anomalous."}
+                : "Neither model nor the ERROR correlation rule currently flags a log as anomalous."}
             </div>
           )}
 
@@ -1973,7 +2205,7 @@ function App() {
 
                     <td>
 
-                      {analysis ? (log.anomaly ? (
+                      {analysis ? ((log.final_anomaly ?? log.anomaly) ? (
 
                         <span className="anomaly-badge">
                           🔴 Anomaly
@@ -2275,7 +2507,7 @@ function App() {
                 </div>
                 {typeof selectedLog.anomaly === "boolean" && (
                   <div>
-                    <dt>Anomaly status</dt>
+                    <dt>Legacy anomaly status</dt>
                     <dd>
                       <span
                         className={
@@ -2285,6 +2517,25 @@ function App() {
                         {selectedLog.anomaly ? "Anomaly" : "Normal"}
                       </span>
                     </dd>
+                  </div>
+                )}
+                {[
+                  ["Isolation Forest", selectedLog.isolation_forest_anomaly],
+                  ["Random Forest", selectedLog.random_forest_anomaly],
+                  ["10-second ERROR rule", selectedLog.error_correlation_anomaly],
+                  ["Final anomaly status", selectedLog.final_anomaly]
+                ].map(([label, prediction]) => (
+                  typeof prediction === "boolean" && (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{prediction ? "Anomaly" : "Normal"}</dd>
+                    </div>
+                  )
+                ))}
+                {typeof selectedLog.model_agreement === "string" && (
+                  <div>
+                    <dt>Model agreement</dt>
+                    <dd>{selectedLog.model_agreement.replaceAll("_", " ")}</dd>
                   </div>
                 )}
                 <div className="log-detail-message">

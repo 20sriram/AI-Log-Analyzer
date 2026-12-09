@@ -1,0 +1,31 @@
+2026-11-02 14:00:00 | user | INFO | User logged in successfully
+2026-11-02 14:00:02 | database | INFO | Database connection established
+2026-11-02 14:00:04 | api | INFO | API request processed successfully
+2026-11-02 14:00:06 | order | INFO | Order created successfully
+2026-11-02 14:00:08 | payment | INFO | Payment completed successfully
+2026-11-02 14:00:10 | user | INFO | User profile loaded
+2026-11-02 14:00:12 | database | INFO | Query executed successfully
+2026-11-02 14:00:14 | api | INFO | GET request completed
+2026-11-02 14:00:16 | order | INFO | Order status updated
+2026-11-02 14:00:18 | payment | INFO | Payment receipt generated
+2026-11-02 14:00:20 | database | WARNING | Database response time increased
+2026-11-02 14:00:22 | api | INFO | Request completed with status 200
+2026-11-02 14:00:24 | user | INFO | User session refreshed
+2026-11-02 14:00:26 | order | INFO | Order details retrieved
+2026-11-02 14:00:28 | database | INFO | Database query completed
+2026-11-02 14:00:30 | payment | WARNING | Payment gateway response delayed
+2026-11-02 14:00:32 | user | INFO | User logged out
+2026-11-02 14:00:34 | database | ERROR | Database connection failed
+2026-11-02 14:00:35 | payment | ERROR | Payment service timeout
+2026-11-02 14:00:36 | order | ERROR | Order creation failed
+2026-11-02 14:00:37 | api | ERROR | HTTP 500 - Request failed
+2026-11-02 14:00:45 | user | INFO | User logged in successfully
+2026-11-02 14:00:47 | database | INFO | Database connection restored
+2026-11-02 14:00:49 | payment | INFO | Payment service recovered
+2026-11-02 14:00:51 | order | INFO | Order processing resumed
+2026-11-02 14:00:53 | api | INFO | API service responding normally
+2026-11-02 14:01:00 | payment | ERROR | Payment gateway authentication failed
+2026-11-02 14:01:20 | database | INFO | Database health check successful
+2026-11-02 14:01:22 | order | INFO | Order history retrieved
+2026-11-02 14:01:24 | api | INFO | Request completed successfully
+2026-11-02 14:01:26 | user | INFO | User logged out successfully

@@ -1,6 +1,7 @@
+import logging
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, StrictStr
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -10,13 +11,22 @@ from ..models import Log
 from ai_engine.anomaly_detector import detect_anomalies
 from ai_engine.event_correlator import (
     correlate_events,
+    explain_root_cause,
     find_root_cause,
+    group_incidents,
     is_recovery_event,
     parse_timestamp,
 )
 from ai_engine.log_analytics import build_log_analytics
+from ai_engine.application_log_detector import (
+    FINAL_ANOMALY_STRATEGY,
+    build_model_summary,
+    get_model_evaluation,
+    predict_application_logs,
+)
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 MAX_UPLOAD_SIZE_BYTES = 2 * 1024 * 1024
 MAX_UPLOAD_LINES = 20_000
 MAX_REJECTED_LINE_LENGTH = 240
@@ -31,15 +41,67 @@ class LogCreate(BaseModel):
     message: StrictStr
 
 
-def _analyze_log_data(log_data, include_recovery=False):
+def _summarize_incident_groups(groups):
+    summaries = []
+    for group in groups:
+        timestamps = [parse_timestamp(log.get("timestamp")) for log in group]
+        services = list(dict.fromkeys(
+            str(log.get("service") or "").strip()
+            for log in group
+            if str(log.get("service") or "").strip()
+        ))
+        summaries.append({
+            "incident_start": group[0]["timestamp"],
+            "incident_end": max(timestamps).strftime("%Y-%m-%d %H:%M:%S"),
+            "issue_count": len(group),
+            "services": services,
+        })
+    return summaries
+
+
+def _analyze_log_data(
+    log_data,
+    include_recovery=False,
+    incident_start=None,
+):
     results = detect_anomalies(log_data)
+    predict_application_logs(results)
 
     for log in results:
         log["anomaly"] = bool(log["anomaly"])
+        log["isolation_forest_anomaly"] = bool(
+            log["isolation_forest_anomaly"]
+        )
+        log["random_forest_anomaly"] = bool(log["random_forest_anomaly"])
+        log["error_correlation_anomaly"] = bool(
+            log["error_correlation_anomaly"]
+        )
+        if FINAL_ANOMALY_STRATEGY == "both":
+            model_vote = (
+                log["isolation_forest_anomaly"]
+                and log["random_forest_anomaly"]
+            )
+        else:
+            model_vote = (
+                log["isolation_forest_anomaly"]
+                or log["random_forest_anomaly"]
+            )
+        log["final_anomaly"] = bool(
+            model_vote or log["error_correlation_anomaly"]
+        )
+        log["model_agreement"] = (
+            "agreement_anomaly"
+            if log["isolation_forest_anomaly"] and log["random_forest_anomaly"]
+            else "agreement_normal"
+            if not log["isolation_forest_anomaly"]
+            and not log["random_forest_anomaly"]
+            else "disagreement"
+        )
 
     correlated_events = correlate_events(
         results,
         include_recovery=include_recovery,
+        incident_start=incident_start,
     )
     recovery_events = [
         log for log in correlated_events if is_recovery_event(log)
@@ -72,24 +134,31 @@ def _analyze_log_data(log_data, include_recovery=False):
             confidence += 0.05
         confidence = min(confidence, 0.95)
 
-    explanation = (
-        "No probable root cause was selected by the existing heuristics. "
-        "Confidence is a heuristic score, not a calibrated probability."
-    )
+    explanation = explain_root_cause(related_events, root_cause)
     if root_cause:
         explanation = (
-            f"The {root_cause['service']} service reported "
-            f"'{root_cause['message']}' and was selected as the probable "
-            "root-cause candidate by the existing service-priority and "
-            "timestamp heuristics. Related events provide temporal context, "
-            "not proof of causation. Confidence is a heuristic score, not a "
-            "calibrated probability."
+            f"{explanation} The candidate is an inference, not a proven cause. "
+            "Confidence is a heuristic score, not a calibrated probability."
+        )
+    else:
+        explanation = (
+            f"{explanation} Confidence is a heuristic score, not a calibrated "
+            "probability."
         )
 
+    incident_groups = group_incidents(results)
+    selected_incident_start = incident_start or (
+        incident_groups[-1][0]["timestamp"] if incident_groups else None
+    )
     analysis = {
         "analyzed_logs": results,
+        "model_summary": build_model_summary(results),
+        "model_evaluation": get_model_evaluation(),
+        "available_incidents": _summarize_incident_groups(incident_groups),
+        "selected_incident_start": selected_incident_start,
         "related_events": related_events,
         "probable_root_cause": root_cause,
+        "root_cause_reason": explain_root_cause(related_events, root_cause),
         "severity": severity,
         "confidence": confidence,
         "explanation": explanation,
@@ -268,7 +337,10 @@ def get_service_health(db: Session = Depends(get_db)):
 
 
 @router.get("/logs/analyze")
-def analyze_logs(db: Session = Depends(get_db)):
+def analyze_logs(
+    incident_start: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+):
 
     # Get all logs from database
     logs = db.query(Log).all()
@@ -285,7 +357,23 @@ def analyze_logs(db: Session = Depends(get_db)):
         for log in logs
     ]
 
-    return _analyze_log_data(log_data)
+    if incident_start is not None and parse_timestamp(incident_start) is None:
+        raise HTTPException(
+            status_code=422,
+            detail="incident_start must use YYYY-MM-DD HH:MM:SS format",
+        )
+
+    incident_groups = group_incidents(log_data)
+    if incident_start is not None and not any(
+        group[0].get("timestamp") == incident_start
+        for group in incident_groups
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail="No correlated incident starts at the requested timestamp",
+        )
+
+    return _analyze_log_data(log_data, incident_start=incident_start)
 
 
 @router.post("/logs/analyze-file")
@@ -347,6 +435,7 @@ async def analyze_log_file(file: UploadFile = File(...)):
     try:
         analysis = _analyze_log_data(parsed_logs, include_recovery=True)
     except Exception as error:
+        logger.exception("Failed to analyze uploaded log file")
         raise HTTPException(
             status_code=500,
             detail="Failed to analyze uploaded log file",
@@ -355,6 +444,9 @@ async def analyze_log_file(file: UploadFile = File(...)):
     detected_anomalies = [
         log for log in analysis["analyzed_logs"] if log["anomaly"]
     ]
+    final_anomalies = [
+        log for log in analysis["analyzed_logs"] if log["final_anomaly"]
+    ]
     return {
         "filename": Path(filename.replace("\\", "/")).name,
         "total_lines": len(lines),
@@ -362,5 +454,6 @@ async def analyze_log_file(file: UploadFile = File(...)):
         "rejected_count": len(rejected_lines),
         "rejected_lines": rejected_lines,
         "detected_anomalies": detected_anomalies,
+        "final_anomalies": final_anomalies,
         **analysis,
     }

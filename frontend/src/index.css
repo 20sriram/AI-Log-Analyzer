@@ -1,10 +1,31 @@
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  color: #222;
-  background-color: #f5f6fa;
+:root {
+  font-family: Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --app-bg: #080d1a;
+  --sidebar-bg: #0c1323;
+  --panel-bg: #111a2d;
+  --panel-border: #202c43;
+  --text-primary: #eef2ff;
+  --text-secondary: #9aa8c1;
+  --text-muted: #71809a;
+  --accent-blue: #5485ff;
+  --accent-violet: #8b70f5;
 }
 
 * {
   box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  background: var(--app-bg);
+  color: var(--text-primary);
+  font-family: inherit;
+}
+
+#root {
+  min-height: 100vh;
 }

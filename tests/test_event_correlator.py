@@ -26,7 +26,10 @@ class CorrelateEventsTests(unittest.TestCase):
         outside = make_log("outside", "2026-01-01 12:00:11")
         info = make_log("info", "2026-01-01 12:00:01", level="INFO")
 
-        result = correlate_events([outside, info, inside, earliest])
+        result = correlate_events(
+            [outside, info, inside, earliest],
+            incident_start="2026-01-01 12:00:00",
+        )
 
         self.assertEqual([log["id"] for log in result], ["first", "inside"])
 
@@ -71,6 +74,40 @@ class CorrelateEventsTests(unittest.TestCase):
         ]
 
         self.assertEqual(correlate_events(logs), [])
+
+    def test_selects_latest_incident_by_default_and_can_select_a_historical_group(self):
+        historical = make_log(
+            "historical",
+            "2026-09-06 14:20:00",
+            service="payment",
+            message="Payment failed",
+        )
+        latest = [
+            make_log(
+                f"latest-{service}",
+                f"2026-10-08 11:48:{second:02d}",
+                service=service,
+                message=message,
+            )
+            for second, service, message in (
+                (16, "database", "Database connection failed"),
+                (17, "payment", "Payment service timeout"),
+                (18, "order", "Order creation failed"),
+                (19, "api", "HTTP 500 - Request failed"),
+            )
+        ]
+
+        self.assertEqual(
+            [log["id"] for log in correlate_events([historical, *latest])],
+            [log["id"] for log in latest],
+        )
+        self.assertEqual(
+            [log["id"] for log in correlate_events(
+                [historical, *latest],
+                incident_start="2026-09-06 14:20:00",
+            )],
+            ["historical"],
+        )
 
 
 class FindRootCauseTests(unittest.TestCase):

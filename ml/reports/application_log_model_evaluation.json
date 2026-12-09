@@ -1,0 +1,185 @@
+{
+  "benchmark_type": "synthetic benchmark results, not real-world performance",
+  "dataset_source": "Deterministically generated synthetic application logs. Labels are assigned from the event-generation scenarios for experimentation.",
+  "dataset_path": "data\\application_logs\\synthetic_labeled_logs.csv",
+  "label_mapping": {
+    "0": "Normal",
+    "1": "Anomaly"
+  },
+  "random_state": 42,
+  "split": {
+    "strategy": "StratifiedGroupKFold (first of 5 folds)",
+    "group_column": "scenario_id",
+    "training_records": 1728,
+    "test_records": 432,
+    "training_groups": 96,
+    "test_groups": 24,
+    "training_class_counts": {
+      "0": 1584,
+      "1": 144
+    },
+    "test_class_counts": {
+      "0": 396,
+      "1": 36
+    },
+    "groups_disjoint": true
+  },
+  "feature_names": [
+    "is_error",
+    "is_warning",
+    "message_length",
+    "hour",
+    "recent_errors",
+    "recent_warnings",
+    "seconds_since_previous",
+    "database_pattern",
+    "payment_pattern",
+    "api_pattern",
+    "authentication_pattern",
+    "timeout_pattern",
+    "order_pattern",
+    "success_pattern",
+    "retry_pattern",
+    "service"
+  ],
+  "random_forest": {
+    "accuracy": 0.9490740740740741,
+    "balanced_accuracy": 0.7828282828282829,
+    "precision": 0.75,
+    "recall": 0.5833333333333334,
+    "f1": 0.65625,
+    "confusion_matrix": [
+      [
+        389,
+        7
+      ],
+      [
+        15,
+        21
+      ]
+    ],
+    "classification_report": {
+      "Normal": {
+        "precision": 0.9628712871287128,
+        "recall": 0.9823232323232324,
+        "f1-score": 0.9725,
+        "support": 396.0
+      },
+      "Anomaly": {
+        "precision": 0.75,
+        "recall": 0.5833333333333334,
+        "f1-score": 0.65625,
+        "support": 36.0
+      },
+      "accuracy": 0.9490740740740741,
+      "macro avg": {
+        "precision": 0.8564356435643564,
+        "recall": 0.7828282828282829,
+        "f1-score": 0.8143750000000001,
+        "support": 432.0
+      },
+      "weighted avg": {
+        "precision": 0.9451320132013201,
+        "recall": 0.9490740740740741,
+        "f1-score": 0.9461458333333334,
+        "support": 432.0
+      }
+    },
+    "roc_auc": 0.8905022446689113
+  },
+  "isolation_forest": {
+    "accuracy": 0.8518518518518519,
+    "balanced_accuracy": 0.5909090909090909,
+    "precision": 0.20833333333333334,
+    "recall": 0.2777777777777778,
+    "f1": 0.23809523809523808,
+    "confusion_matrix": [
+      [
+        358,
+        38
+      ],
+      [
+        26,
+        10
+      ]
+    ],
+    "classification_report": {
+      "Normal": {
+        "precision": 0.9322916666666666,
+        "recall": 0.9040404040404041,
+        "f1-score": 0.9179487179487179,
+        "support": 396.0
+      },
+      "Anomaly": {
+        "precision": 0.20833333333333334,
+        "recall": 0.2777777777777778,
+        "f1-score": 0.23809523809523808,
+        "support": 36.0
+      },
+      "accuracy": 0.8518518518518519,
+      "macro avg": {
+        "precision": 0.5703125,
+        "recall": 0.5909090909090909,
+        "f1-score": 0.578021978021978,
+        "support": 432.0
+      },
+      "weighted avg": {
+        "precision": 0.8719618055555556,
+        "recall": 0.8518518518518519,
+        "f1-score": 0.8612942612942612,
+        "support": 432.0
+      }
+    },
+    "roc_auc": 0.8381032547699214
+  },
+  "isolation_forest_with_error_correlation_rule": {
+    "accuracy": 0.8680555555555556,
+    "balanced_accuracy": 0.726010101010101,
+    "precision": 0.32786885245901637,
+    "recall": 0.5555555555555556,
+    "f1": 0.41237113402061853,
+    "confusion_matrix": [
+      [
+        355,
+        41
+      ],
+      [
+        16,
+        20
+      ]
+    ],
+    "classification_report": {
+      "Normal": {
+        "precision": 0.9568733153638814,
+        "recall": 0.8964646464646465,
+        "f1-score": 0.9256844850065189,
+        "support": 396.0
+      },
+      "Anomaly": {
+        "precision": 0.32786885245901637,
+        "recall": 0.5555555555555556,
+        "f1-score": 0.41237113402061853,
+        "support": 36.0
+      },
+      "accuracy": 0.8680555555555556,
+      "macro avg": {
+        "precision": 0.6423710839114489,
+        "recall": 0.726010101010101,
+        "f1-score": 0.6690278095135687,
+        "support": 432.0
+      },
+      "weighted avg": {
+        "precision": 0.9044562767884761,
+        "recall": 0.8680555555555556,
+        "f1-score": 0.8829083724243605,
+        "support": 432.0
+      }
+    },
+    "roc_auc": 0.8381032547699214
+  },
+  "isolation_forest_prediction_mapping": {
+    "normal": 1,
+    "anomaly": -1,
+    "reported_anomaly_label": 1
+  }
+}

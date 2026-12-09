@@ -272,6 +272,31 @@ class LogPersistenceIntegrationTests(unittest.TestCase):
                 self.assertTrue(
                     all(isinstance(log["anomaly"], bool) for log in result["analyzed_logs"])
                 )
+                self.assertTrue(all(
+                    isinstance(log[field], bool)
+                    for log in result["analyzed_logs"]
+                    for field in (
+                        "isolation_forest_anomaly",
+                        "random_forest_anomaly",
+                        "error_correlation_anomaly",
+                        "final_anomaly",
+                    )
+                ))
+                self.assertTrue(all(
+                    log["model_agreement"] in {
+                        "agreement_anomaly",
+                        "agreement_normal",
+                        "disagreement",
+                    }
+                    for log in result["analyzed_logs"]
+                ))
+                self.assertEqual(
+                    result["model_summary"]["decision_strategy"], "either"
+                )
+                self.assertIn(
+                    "synthetic benchmark",
+                    result["model_evaluation"]["benchmark_type"],
+                )
                 self.assertEqual(
                     result["probable_root_cause"]["service"], "database"
                 )
@@ -299,14 +324,89 @@ class LogPersistenceIntegrationTests(unittest.TestCase):
                     set(stored_analysis.json()),
                     {
                         "analyzed_logs",
+                        "model_summary",
+                        "model_evaluation",
+                        "available_incidents",
+                        "selected_incident_start",
                         "related_events",
                         "probable_root_cause",
+                        "root_cause_reason",
                         "severity",
                         "confidence",
                         "explanation",
                     },
                 )
                 self.assertEqual(stored_analysis.json()["analyzed_logs"], [])
+
+    def test_analysis_defaults_to_latest_incident_and_supports_historical_selection(self):
+        with tempfile.TemporaryDirectory(prefix="ai-log-analyzer-test-") as directory:
+            database_path = Path(directory) / "integration.sqlite3"
+            with self._test_server(database_path) as base_url:
+                records = [
+                    ("2026-09-06 14:20:00", "payment", "ERROR", "Payment failed"),
+                    ("2026-10-08 11:48:16", "database", "ERROR", "Database connection failed"),
+                    ("2026-10-08 11:48:17", "payment", "ERROR", "Payment service timeout"),
+                    ("2026-10-08 11:48:18", "order", "ERROR", "Order creation failed"),
+                    ("2026-10-08 11:48:19", "api", "ERROR", "HTTP 500 - Request failed"),
+                ]
+                for timestamp, service, level, message in records:
+                    response = requests.post(
+                        f"{base_url}/logs",
+                        json={
+                            "timestamp": timestamp,
+                            "service": service,
+                            "level": level,
+                            "message": message,
+                        },
+                        timeout=5,
+                    )
+                    self.assertEqual(response.status_code, 200, response.text)
+
+                latest_response = requests.get(
+                    f"{base_url}/logs/analyze",
+                    timeout=5,
+                )
+                self.assertEqual(latest_response.status_code, 200)
+                latest = latest_response.json()
+                self.assertEqual(
+                    latest["selected_incident_start"], "2026-10-08 11:48:16"
+                )
+                self.assertEqual(
+                    [log["service"] for log in latest["related_events"]],
+                    ["database", "payment", "order", "api"],
+                )
+                self.assertEqual(
+                    latest["probable_root_cause"]["message"],
+                    "Database connection failed",
+                )
+                self.assertIn("highest-priority", latest["root_cause_reason"])
+                self.assertIn("not proof of causation", latest["root_cause_reason"])
+
+                historical_response = requests.get(
+                    f"{base_url}/logs/analyze",
+                    params={"incident_start": "2026-09-06 14:20:00"},
+                    timeout=5,
+                )
+                self.assertEqual(
+                    historical_response.status_code, 200, historical_response.text
+                )
+                historical = historical_response.json()
+                self.assertEqual(
+                    historical["selected_incident_start"],
+                    "2026-09-06 14:20:00",
+                )
+                self.assertEqual(len(historical["related_events"]), 1)
+                self.assertEqual(
+                    historical["probable_root_cause"]["message"],
+                    "Payment failed",
+                )
+
+                invalid_response = requests.get(
+                    f"{base_url}/logs/analyze",
+                    params={"incident_start": "2026-08-01 00:00:00"},
+                    timeout=5,
+                )
+                self.assertEqual(invalid_response.status_code, 404)
 
     def test_dummy_incident_flags_initial_error_and_separates_recovery(self):
         with tempfile.TemporaryDirectory(prefix="ai-log-analyzer-test-") as directory:
@@ -451,6 +551,10 @@ class LogPersistenceIntegrationTests(unittest.TestCase):
                 )
                 self.assertEqual(result["related_events"][0]["id"], 3)
                 self.assertEqual(result["detected_anomalies"], [])
+                self.assertTrue(all(
+                    isinstance(log["random_forest_anomaly"], bool)
+                    for log in result["analyzed_logs"]
+                ))
 
     def test_empty_upload_returns_client_error(self):
         with tempfile.TemporaryDirectory(prefix="ai-log-analyzer-test-") as directory:

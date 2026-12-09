@@ -1,0 +1,16 @@
+081111 033201 18955 INFO dfs.DataNode$DataXceiver: Receiving block blk_-5858353579447498816 src: /10.251.39.179:51713 dest: /10.251.39.179:50010
+081111 033201 28 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/rand4/_temporary/_task_200811101024_0009_m_001861_0/part-01861. blk_-5858353579447498816
+081111 033401 18955 INFO dfs.DataNode$DataXceiver: writeBlock blk_-5858353579447498816 received exception java.net.SocketTimeoutException
+081111 094452 25370 INFO dfs.DataNode$DataXceiver: Receiving block blk_-1000002529962039464 src: /10.251.123.1:41333 dest: /10.251.123.1:50010
+081111 094452 25851 INFO dfs.DataNode$DataXceiver: Receiving block blk_-1000002529962039464 src: /10.251.123.1:53174 dest: /10.251.123.1:50010
+081111 094452 25867 INFO dfs.DataNode$DataXceiver: Receiving block blk_-1000002529962039464 src: /10.251.202.181:32980 dest: /10.251.202.181:50010
+081111 094452 30 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/rand8/_temporary/_task_200811101024_0015_m_001261_0/part-01261. blk_-1000002529962039464
+081111 094454 25852 INFO dfs.DataNode$PacketResponder: PacketResponder 2 for block blk_-1000002529962039464 terminating
+081111 094454 25852 INFO dfs.DataNode$PacketResponder: Received block blk_-1000002529962039464 of size 3553241 from /10.251.123.1
+081111 094454 25868 INFO dfs.DataNode$PacketResponder: PacketResponder 0 for block blk_-1000002529962039464 terminating
+081111 094454 25868 INFO dfs.DataNode$PacketResponder: Received block blk_-1000002529962039464 of size 3553241 from /10.251.202.181
+081111 094454 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.126.22:50010 is added to blk_-1000002529962039464 size 3553241
+081111 094454 32 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.202.181:50010 is added to blk_-1000002529962039464 size 3553241
+081111 094454 35 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.123.1:50010 is added to blk_-1000002529962039464 size 3553241
+081111 094455 25371 INFO dfs.DataNode$PacketResponder: PacketResponder 1 for block blk_-1000002529962039464 terminating
+081111 094455 25371 INFO dfs.DataNode$PacketResponder: Received block blk_-1000002529962039464 of size 3553241 from /10.251.123.1

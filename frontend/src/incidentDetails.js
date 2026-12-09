@@ -66,7 +66,7 @@ export function buildIncidentDetails(
 
   const anomalyKeys = new Set(
     analyzedLogs
-      .filter((log) => log && log.anomaly === true)
+      .filter((log) => log && (log.final_anomaly ?? log.anomaly) === true)
       .map(eventKey)
   );
   const rootCause = analysis?.probable_root_cause
