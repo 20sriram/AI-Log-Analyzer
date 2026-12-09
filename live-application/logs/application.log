@@ -1,0 +1,20 @@
+2026-12-09 22:09:28 | api | INFO | Application log file cleared by user
+2026-12-09 22:11:33 | api | INFO | POST /api/payments received (TXN-6F952499, amount=300.00)
+2026-12-09 22:11:33 | database | INFO | Fetched account Priya Nair (balance=4200.50)
+2026-12-09 22:11:33 | database | INFO | Updated balance for Priya Nair to 3900.50 and inserted TXN-6F952499
+2026-12-09 22:11:33 | payment | INFO | Payment successful via Bank Transfer to xyz ($300.00, TXN-6F952499)
+2026-12-09 22:11:33 | order | INFO | Order confirmed for TXN-6F952499
+2026-12-09 22:11:33 | database | INFO | Queried accounts and recent transactions for dashboard
+2026-12-09 22:12:08 | api | INFO | POST /api/payments received (TXN-BF5848B6, amount=200.00)
+2026-12-09 22:12:08 | database | INFO | Fetched account Priya Nair (balance=3900.50)
+2026-12-09 22:12:08 | database | INFO | Updated balance for Priya Nair to 3700.50 and inserted TXN-BF5848B6
+2026-12-09 22:12:08 | payment | INFO | Payment successful via Bank Transfer to abc ($200.00, TXN-BF5848B6)
+2026-12-09 22:12:08 | order | INFO | Order confirmed for TXN-BF5848B6
+2026-12-09 22:12:08 | database | INFO | Queried accounts and recent transactions for dashboard
+2026-12-09 22:12:51 | api | INFO | POST /api/payments received (TXN-E90D20A4, amount=100.00)
+2026-12-09 22:12:51 | database | INFO | Fetched account Priya Nair (balance=3700.50)
+2026-12-09 22:12:51 | database | ERROR | Database connection failed: pool exhausted
+2026-12-09 22:12:51 | payment | ERROR | Payment TXN-E90D20A4 aborted due to database error
+2026-12-09 22:12:51 | api | ERROR | HTTP 500 - Request failed for TXN-E90D20A4
+2026-12-09 22:12:51 | database | INFO | Queried accounts and recent transactions for dashboard
+2026-12-09 22:14:02 | api | INFO | PayDB Live Application shutting down
