@@ -493,37 +493,37 @@ function App() {
           "Logs"
         );
         updateRequestState(
-          analysisResult,
-          setAnalysisState,
-          (data) => {
-            if (
-              !data
-              || !Array.isArray(data.analyzed_logs)
-              || !Array.isArray(data.related_events)
-              || !("probable_root_cause" in data)
-              || (
-                data.probable_root_cause !== null
-                && (
-                  typeof data.probable_root_cause !== "object"
-                  || Array.isArray(data.probable_root_cause)
+            analysisResult,
+            setAnalysisState,
+            (data) => {
+              if (
+                !data
+                || !Array.isArray(data.analyzed_logs)
+                || !Array.isArray(data.related_events)
+                || !("probable_root_cause" in data)
+                || (
+                  data.probable_root_cause !== null
+                  && (
+                    typeof data.probable_root_cause !== "object"
+                    || Array.isArray(data.probable_root_cause)
+                  )
                 )
-              )
-              || typeof data.severity !== "string"
-              || typeof data.confidence !== "number"
-              || typeof data.explanation !== "string"
-              || typeof data.root_cause_reason !== "string"
-              || !Array.isArray(data.available_incidents)
-              || !(
-                data.selected_incident_start === null
-                || typeof data.selected_incident_start === "string"
-              )
-              || !data.model_summary
-              || !data.model_evaluation
-            ) {
-              throw new Error("missing or invalid analysis fields");
-            }
-          },
-          "Analysis"
+                || typeof data.severity !== "string"
+                || typeof data.confidence !== "number"
+                || typeof data.explanation !== "string"
+                || typeof data.root_cause_reason !== "string"
+                || !Array.isArray(data.available_incidents)
+                || !(
+                  data.selected_incident_start === null
+                  || typeof data.selected_incident_start === "string"
+                )
+                || !data.model_summary
+                || !data.model_evaluation
+              ) {
+                throw new Error("missing or invalid analysis fields");
+              }
+            },
+            "Analysis"
         );
         updateRequestState(
           serviceHealthResult,
@@ -1622,35 +1622,35 @@ function App() {
                 </div>
 
                 <div className="analytics-chart-panel">
-                  <h3>Anomaly Detection</h3>
-                  <p className="analytics-chart-caption">
-                    Final model decision applied to database log IDs only; uploaded files are excluded.
-                  </p>
-                  {analysisState.error ? (
-                    <div className="request-state error" role="alert">
-                      Anomaly totals are unavailable: {analysisState.error}
-                    </div>
-                  ) : anomalySummary ? (
-                    <AnomalySummaryChart summary={anomalySummary} />
-                  ) : (
-                    <div className="request-state info" role="status">
-                      Waiting for anomaly results from the same database snapshot.
-                    </div>
-                  )}
-                  <p className="analytics-chart-caption">
-                    The final decision adds Random Forest to the existing Isolation Forest and separately reported ERROR-burst rule.
-                  </p>
-                </div>
+                    <h3>Anomaly Detection</h3>
+                    <p className="analytics-chart-caption">
+                      Final model decision applied to database log IDs only; uploaded files are excluded.
+                    </p>
+                    {analysisState.error ? (
+                      <div className="request-state error" role="alert">
+                        Anomaly totals are unavailable: {analysisState.error}
+                      </div>
+                    ) : anomalySummary ? (
+                      <AnomalySummaryChart summary={anomalySummary} />
+                    ) : (
+                      <div className="request-state info" role="status">
+                        Waiting for anomaly results from the same database snapshot.
+                      </div>
+                    )}
+                    <p className="analytics-chart-caption">
+                      The final decision adds Random Forest to the existing Isolation Forest and separately reported ERROR-burst rule.
+                    </p>
+                  </div>
               </div>
               <section className="live-model-comparison" aria-label="Anomaly model comparison">
-                <div className="live-subsection-heading">
-                  <p className="live-section-eyebrow">MODEL PERFORMANCE</p>
-                  <h3>Model comparison</h3>
-                </div>
-                <ModelComparisonPanel
-                  summary={analysis?.model_summary}
-                  evaluation={analysis?.model_evaluation}
-                />
+                  <div className="live-subsection-heading">
+                    <p className="live-section-eyebrow">MODEL PERFORMANCE</p>
+                    <h3>Model comparison</h3>
+                  </div>
+                  <ModelComparisonPanel
+                    summary={analysis?.model_summary}
+                    evaluation={analysis?.model_evaluation}
+                  />
               </section>
             </>
           )}
@@ -1934,6 +1934,7 @@ function App() {
           </div>
 
         </section>
+
 
         <section className="impact-card">
           <div className="section-title">

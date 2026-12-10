@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayDB Live — Payment, Database &amp; Log Generator</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1>PayDB Live</h1>
+        <p class="subtitle">Simple Payment &amp; SQLite Database Web App with Real-Time Log Generation</p>
+      </div>
+      <div class="topbar-actions">
+        <label class="toggle-pill" title="Forward generated logs to AI-Log-Analyzer at http://127.0.0.1:8000/logs">
+          <input type="checkbox" id="forwardToggle" checked />
+          <span>Forward to AI-Log-Analyzer</span>
+        </label>
+        <span id="analyzerStatus" class="status-pill">idle</span>
+        <a href="/api/logs/download" class="btn btn-secondary">Download application.log</a>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total DB Balance</span>
+        <strong id="kpiBalance" class="kpi-value">$0.00</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Transactions</span>
+        <strong id="kpiTxCount" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Payment Success Rate</span>
+        <strong id="kpiSuccessRate" class="kpi-value">100%</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Generated Logs</span>
+        <strong id="kpiLogCount" class="kpi-value">0</strong>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <div class="left-col">
+        <section class="card">
+          <div class="card-header">
+            <h2>Process Payment</h2>
+            <span class="badge badge-info">SQLite + Logs</span>
+          </div>
+          <form id="paymentForm" class="form-grid">
+            <div class="field">
+              <label for="payAccount">From Account</label>
+              <select id="payAccount" required></select>
+            </div>
+            <div class="field">
+              <label for="payMerchant">Merchant / Recipient</label>
+              <input id="payMerchant" type="text" placeholder="e.g. Cloud Hosting, Grocery Store" required />
+            </div>
+            <div class="field">
+              <label for="payAmount">Amount (USD)</label>
+              <input id="payAmount" type="number" step="0.01" min="0.01" placeholder="125.00" required />
+            </div>
+            <div class="field">
+              <label for="payMethod">Payment Method</label>
+              <select id="payMethod">
+                <option value="Card">Card</option>
+                <option value="UPI">UPI</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+              </select>
+            </div>
+            <div class="field field-full">
+              <label for="paySimulation">Execution Mode (Log Simulation)</label>
+              <select id="paySimulation">
+                <option value="normal">Normal Payment (INFO logs)</option>
+                <option value="slow_db">Slow Database Query (WARNING + INFO)</option>
+                <option value="db_error">Simulate DB Connection Failure (ERROR chain)</option>
+                <option value="gateway_timeout">Simulate Payment Gateway Timeout (ERROR chain)</option>
+              </select>
+            </div>
+            <div class="field field-full">
+              <button type="submit" class="btn btn-primary">Submit Payment</button>
+            </div>
+          </form>
+          <div id="paymentFeedback" class="feedback hidden"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>Add Database Account</h2>
+            <span class="badge badge-neutral">accounts table</span>
+          </div>
+          <form id="accountForm" class="form-grid">
+            <div class="field">
+              <label for="accName">Full Name</label>
+              <input id="accName" type="text" placeholder="e.g. Maya Patel" required />
+            </div>
+            <div class="field">
+              <label for="accEmail">Email</label>
+              <input id="accEmail" type="email" placeholder="maya@example.com" required />
+            </div>
+            <div class="field">
+              <label for="accBalance">Initial Balance (USD)</label>
+              <input id="accBalance" type="number" step="0.01" min="0" value="1000.00" required />
+            </div>
+            <div class="field field-align-end">
+              <button type="submit" class="btn btn-secondary">Create Account</button>
+            </div>
+          </form>
+          <div id="accountFeedback" class="feedback hidden"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>Database Records</h2>
+            <div class="tab-group">
+              <button type="button" class="tab-btn active" data-tab="transactions">Transactions</button>
+              <button type="button" class="tab-btn" data-tab="accounts">Accounts</button>
+            </div>
+          </div>
+
+          <div id="tab-transactions" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ref</th>
+                  <th>Account</th>
+                  <th>Merchant</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="transactionsBody"></tbody>
+            </table>
+          </div>
+
+          <div id="tab-accounts" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Balance</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="accountsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="right-col">
+        <section class="card logs-card">
+          <div class="card-header">
+            <div>
+              <h2>Live Application Logs</h2>
+              <p class="muted-small">Format: <code>YYYY-MM-DD HH:MM:SS | service | level | message</code></p>
+            </div>
+            <div class="log-actions">
+              <button id="burstBtn" type="button" class="btn btn-warn">Simulate Failure Burst</button>
+              <button id="clearLogsBtn" type="button" class="btn btn-ghost">Clear</button>
+            </div>
+          </div>
+
+          <div class="log-filters">
+            <select id="filterService">
+              <option value="">All Services</option>
+              <option value="api">api</option>
+              <option value="database">database</option>
+              <option value="payment">payment</option>
+              <option value="order">order</option>
+              <option value="user">user</option>
+            </select>
+            <select id="filterLevel">
+              <option value="">All Levels</option>
+              <option value="INFO">INFO</option>
+              <option value="WARNING">WARNING</option>
+              <option value="ERROR">ERROR</option>
+            </select>
+            <button id="refreshLogsBtn" type="button" class="btn btn-secondary">Refresh</button>
+          </div>
+
+          <div id="logStream" class="log-stream"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
