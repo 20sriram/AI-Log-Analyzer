@@ -1,20 +1,50 @@
-2026-12-09 22:09:28 | api | INFO | Application log file cleared by user
-2026-12-09 22:11:33 | api | INFO | POST /api/payments received (TXN-6F952499, amount=300.00)
-2026-12-09 22:11:33 | database | INFO | Fetched account Priya Nair (balance=4200.50)
-2026-12-09 22:11:33 | database | INFO | Updated balance for Priya Nair to 3900.50 and inserted TXN-6F952499
-2026-12-09 22:11:33 | payment | INFO | Payment successful via Bank Transfer to xyz ($300.00, TXN-6F952499)
-2026-12-09 22:11:33 | order | INFO | Order confirmed for TXN-6F952499
-2026-12-09 22:11:33 | database | INFO | Queried accounts and recent transactions for dashboard
-2026-12-09 22:12:08 | api | INFO | POST /api/payments received (TXN-BF5848B6, amount=200.00)
-2026-12-09 22:12:08 | database | INFO | Fetched account Priya Nair (balance=3900.50)
-2026-12-09 22:12:08 | database | INFO | Updated balance for Priya Nair to 3700.50 and inserted TXN-BF5848B6
-2026-12-09 22:12:08 | payment | INFO | Payment successful via Bank Transfer to abc ($200.00, TXN-BF5848B6)
-2026-12-09 22:12:08 | order | INFO | Order confirmed for TXN-BF5848B6
-2026-12-09 22:12:08 | database | INFO | Queried accounts and recent transactions for dashboard
-2026-12-09 22:12:51 | api | INFO | POST /api/payments received (TXN-E90D20A4, amount=100.00)
-2026-12-09 22:12:51 | database | INFO | Fetched account Priya Nair (balance=3700.50)
-2026-12-09 22:12:51 | database | ERROR | Database connection failed: pool exhausted
-2026-12-09 22:12:51 | payment | ERROR | Payment TXN-E90D20A4 aborted due to database error
-2026-12-09 22:12:51 | api | ERROR | HTTP 500 - Request failed for TXN-E90D20A4
-2026-12-09 22:12:51 | database | INFO | Queried accounts and recent transactions for dashboard
-2026-12-09 22:14:02 | api | INFO | PayDB Live Application shutting down
+2026-12-10 09:18:24 | api | INFO | Application log file cleared by user
+2026-12-10 09:18:38 | user | INFO | User logged in
+2026-12-10 09:18:38 | database | INFO | Database query executed: SELECT * FROM accounts
+2026-12-10 09:18:38 | payment | INFO | Payment authorization verified
+2026-12-10 09:18:38 | database | ERROR | Database connection failed
+2026-12-10 09:18:38 | payment | ERROR | Payment service timeout
+2026-12-10 09:18:38 | order | ERROR | Order creation failed
+2026-12-10 09:18:38 | api | ERROR | HTTP 500 - Request failed
+2026-12-10 09:18:38 | database | INFO | Database connection pool recovered
+2026-12-10 09:22:12 | api | INFO | POST /api/payments received (TXN-136B638F, amount=100.00)
+2026-12-10 09:22:12 | database | INFO | Fetched account karthik (balance=10000.00)
+2026-12-10 09:22:12 | database | INFO | Updated balance for karthik to 9900.00 and inserted TXN-136B638F
+2026-12-10 09:22:12 | payment | INFO | Payment successful via UPI to bb ($100.00, TXN-136B638F)
+2026-12-10 09:22:12 | order | INFO | Order confirmed for TXN-136B638F
+2026-12-10 09:22:12 | database | INFO | Queried accounts and recent transactions for dashboard
+2026-12-10 09:31:23 | api | INFO | PayDB Live Application shutting down
+2026-12-10 09:31:25 | database | INFO | Connected to existing SQLite database
+2026-12-10 09:31:25 | api | INFO | PayDB Live Application started on http://127.0.0.1:8081
+2026-12-10 09:32:26 | api | INFO | POST /api/payments received (TXN-182B746F, amount=100.00)
+2026-12-10 09:32:26 | database | INFO | Fetched account karthik (balance=9900.00)
+2026-12-10 09:32:26 | database | INFO | Updated balance for karthik to 9800.00 and inserted TXN-182B746F
+2026-12-10 09:32:26 | payment | INFO | Payment successful via Card to av ($100.00, TXN-182B746F)
+2026-12-10 09:32:26 | order | INFO | Order confirmed for TXN-182B746F
+2026-12-10 09:32:26 | database | INFO | Queried accounts and recent transactions for dashboard
+2026-12-10 09:32:57 | api | INFO | POST /api/payments received (TXN-69F292B7, amount=10.00)
+2026-12-10 09:32:57 | database | INFO | Fetched account karthik (balance=9800.00)
+2026-12-10 09:32:57 | database | INFO | Updated balance for karthik to 9790.00 and inserted TXN-69F292B7
+2026-12-10 09:32:57 | payment | INFO | Payment successful via UPI to abc ($10.00, TXN-69F292B7)
+2026-12-10 09:32:57 | order | INFO | Order confirmed for TXN-69F292B7
+2026-12-10 09:32:57 | database | INFO | Queried accounts and recent transactions for dashboard
+2026-12-10 09:33:23 | api | INFO | POST /api/payments received (TXN-B8CDB78D, amount=10.00)
+2026-12-10 09:33:23 | database | INFO | Fetched account karthik (balance=9790.00)
+2026-12-10 09:33:23 | database | INFO | Updated balance for karthik to 9780.00 and inserted TXN-B8CDB78D
+2026-12-10 09:33:23 | payment | INFO | Payment successful via Bank Transfer to acc ($10.00, TXN-B8CDB78D)
+2026-12-10 09:33:23 | order | INFO | Order confirmed for TXN-B8CDB78D
+2026-12-10 09:33:23 | database | INFO | Queried accounts and recent transactions for dashboard
+2026-12-10 09:34:04 | api | INFO | POST /api/payments received (TXN-A3284DCD, amount=10.00)
+2026-12-10 09:34:04 | database | INFO | Fetched account karthik (balance=9780.00)
+2026-12-10 09:34:04 | database | ERROR | Database connection failed: pool exhausted
+2026-12-10 09:34:04 | payment | ERROR | Payment TXN-A3284DCD aborted due to database error
+2026-12-10 09:34:04 | api | ERROR | HTTP 500 - Request failed for TXN-A3284DCD
+2026-12-10 09:34:04 | database | INFO | Queried accounts and recent transactions for dashboard
+2026-12-10 09:34:12 | user | INFO | User logged in
+2026-12-10 09:34:12 | database | INFO | Database query executed: SELECT * FROM accounts
+2026-12-10 09:34:12 | payment | INFO | Payment authorization verified
+2026-12-10 09:34:12 | database | ERROR | Database connection failed
+2026-12-10 09:34:12 | payment | ERROR | Payment service timeout
+2026-12-10 09:34:12 | order | ERROR | Order creation failed
+2026-12-10 09:34:12 | api | ERROR | HTTP 500 - Request failed
+2026-12-10 09:34:12 | database | INFO | Database connection pool recovered
